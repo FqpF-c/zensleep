@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZenSleep - Sleep Habit Stress Detector</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 min-h-screen">
+    
+    <nav class="bg-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-moon text-indigo-600 text-2xl mr-3"></i>
+                    <h1 class="text-2xl font-bold text-gray-900">ZenSleep</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="showSection('dashboard')" class="nav-btn text-gray-700 hover:text-indigo-600 px-3 py-2 rounded-md">
+                        <i class="fas fa-chart-line mr-2"></i>Dashboard
+                    </button>
+                    <button onclick="showSection('logSleep')" class="nav-btn text-gray-700 hover:text-indigo-600 px-3 py-2 rounded-md">
+                        <i class="fas fa-plus-circle mr-2"></i>Log Sleep
+                    </button>
+                    <button onclick="showSection('profile')" class="nav-btn text-gray-700 hover:text-indigo-600 px-3 py-2 rounded-md">
+                        <i class="fas fa-user mr-2"></i>Profile
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <div id="dashboard" class="section">
+            <!-- Top Row: Stats and Circular Progress -->
+            <div class="flex items-center justify-center gap-12 mb-8 flex-wrap lg:flex-nowrap">
+                <!-- Left Stats -->
+                <div class="flex flex-col gap-6">
+                    <div class="glass-stat">
+                        <i class="fas fa-star stat-icon text-purple-500"></i>
+                        <p class="stat-label">Sleep Quality</p>
+                        <p class="stat-value text-purple-600" id="avgQuality">0/10</p>
+                    </div>
+                    <div class="glass-stat">
+                        <i class="fas fa-brain stat-icon text-pink-500"></i>
+                        <p class="stat-label">Stress Level</p>
+                        <p class="stat-value text-pink-600" id="stressLevel">-</p>
+                    </div>
+                </div>
+
+                <!-- Center: Circular Progress -->
+                <div class="flex items-center justify-center">
+                    <div class="circular-progress-container relative">
+                        <svg class="circular-progress" width="380" height="380">
+                            <defs>
+                                <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+                                    <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+                                </linearGradient>
+                            </defs>
+                            <circle class="progress-bg" cx="190" cy="190" r="160"></circle>
+                            <circle class="progress-bar" id="progressCircle" cx="190" cy="190" r="160"></circle>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <p class="text-gray-500 text-lg font-semibold">Avg Sleep</p>
+                            <p class="text-7xl font-bold text-indigo-600 my-3" id="avgDuration">0h</p>
+                            <p class="text-base text-gray-400" id="sleepGoal">Goal: 8h</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Stats -->
+                <div class="flex flex-col gap-6">
+                    <div class="glass-stat">
+                        <i class="fas fa-calendar-check stat-icon text-green-500"></i>
+                        <p class="stat-label">Total Entries</p>
+                        <p class="stat-value text-green-600" id="totalEntries">0</p>
+                    </div>
+                    <div class="glass-stat">
+                        <i class="fas fa-moon stat-icon text-orange-500"></i>
+                        <p class="stat-label">Avg Wake-ups</p>
+                        <p class="stat-value text-orange-600" id="avgWakeups">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Animated Charts -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <div class="chart-container">
+                    <div class="flex items-center gap-2 mb-3">
+                        <div class="w-3 h-3 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500"></div>
+                        <h3 class="text-lg font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">Sleep Duration</h3>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="durationChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <div class="flex items-center gap-2 mb-3">
+                        <div class="w-3 h-3 rounded-full bg-gradient-to-r from-purple-500 to-pink-500"></div>
+                        <h3 class="text-lg font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">Sleep Quality</h3>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="qualityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sleep Calendar -->
+            <div class="mb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-semibold">Sleep Calendar</h3>
+                    <div class="space-x-2">
+                        <button onclick="importData()" class="btn-secondary">
+                            <i class="fas fa-upload mr-2"></i>Import
+                        </button>
+                        <button onclick="exportData('csv')" class="btn-secondary">
+                            <i class="fas fa-download mr-2"></i>CSV
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Calendar Navigation -->
+                <div class="flex justify-between items-center mb-4">
+                    <button onclick="changeMonth(-1)" class="p-2 hover:bg-gray-100 rounded">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <h4 class="text-lg font-semibold" id="calendarMonth">Month Year</h4>
+                    <button onclick="changeMonth(1)" class="p-2 hover:bg-gray-100 rounded">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+
+                <!-- Calendar Legend -->
+                <div class="flex gap-4 mb-4 text-xs flex-wrap">
+                    <div class="flex items-center gap-1">
+                        <div class="w-4 h-4 rounded bg-green-400"></div>
+                        <span>Very Good</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <div class="w-4 h-4 rounded bg-green-200"></div>
+                        <span>Good</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <div class="w-4 h-4 rounded bg-yellow-300"></div>
+                        <span>Neutral</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <div class="w-4 h-4 rounded bg-orange-400"></div>
+                        <span>Bad</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <div class="w-4 h-4 rounded bg-red-500"></div>
+                        <span>Very Bad</span>
+                    </div>
+                </div>
+
+                <!-- Calendar Grid -->
+                <div id="calendarGrid" class="calendar-grid"></div>
+            </div>
+
+            <!-- Sleep Detail Modal -->
+            <div id="sleepDetailModal" class="modal" style="display: none;">
+                <div class="modal-content">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-bold" id="modalDate"></h3>
+                        <button onclick="closeModal()" class="text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-times text-2xl"></i>
+                        </button>
+                    </div>
+                    <div id="modalBody" class="space-y-3"></div>
+                    <button onclick="deleteEntryFromModal()" class="btn-secondary mt-4 w-full text-red-600 hover:bg-red-50">
+                        <i class="fas fa-trash mr-2"></i>Delete Entry
+                    </button>
+                </div>
+            </div>
+
+            <!-- AI Analysis Section -->
+            <div>
+                <button onclick="analyzeStress()" class="ai-insights-btn" id="aiInsightsBtn">
+                    <div class="btn-content">
+                        <i class="fas fa-brain mr-2"></i>
+                        <span>Get AI Sleep Insights</span>
+                    </div>
+                    <div class="loading-bar" id="loadingBar">
+                        <div class="loading-progress" id="loadingProgress"></div>
+                    </div>
+                </button>
+                <div id="analysisResult" class="mt-6 hidden">
+                    <!-- Stress Badge and Summary -->
+                    <div class="glass-card mb-6">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-2xl font-bold text-gray-900">Sleep Analysis</h3>
+                            <div id="stressLevelBadge" class="px-6 py-3 rounded-full text-white text-lg font-bold"></div>
+                        </div>
+                        <p id="aiSummary" class="text-lg text-gray-700"></p>
+                    </div>
+                    
+                    <!-- Key Insights -->
+                    <div class="glass-card mb-6">
+                        <h4 class="text-lg font-semibold text-blue-900 mb-3 flex items-center">
+                            <i class="fas fa-lightbulb mr-2"></i>Key Insights
+                        </h4>
+                        <div id="keyInsights" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                    </div>
+
+                    <!-- Interactive Suggestions -->
+                    <div>
+                        <h4 class="text-lg font-semibold text-gray-900 mb-3 flex items-center">
+                            <i class="fas fa-tasks mr-2"></i>Actionable Suggestions
+                        </h4>
+                        <div id="suggestionCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                    </div>
+
+                    <!-- Root Cause Insights -->
+                    <div id="rootCauseInsights" class="glass-card mt-6 hidden">
+                        <div class="flex items-center justify-between mb-4">
+                            <h4 class="text-lg font-semibold text-purple-900 flex items-center">
+                                <i class="fas fa-search mr-2"></i>Root Cause Insights
+                            </h4>
+                            <div id="focusTagBadges" class="flex flex-wrap gap-2 text-sm"></div>
+                        </div>
+                        <div id="heuristicInsights" class="space-y-4"></div>
+                    </div>
+
+                    <!-- Sleep Helper -->
+                    <div id="sleepHelper" class="glass-card mt-6 hidden">
+                        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-4">
+                            <div>
+                                <h4 class="text-lg font-semibold text-indigo-900 flex items-center">
+                                    <i class="fas fa-moon mr-2"></i>Sleep Helper Mode
+                                </h4>
+                                <p class="text-sm text-gray-600" id="sleepHelperDescription">Queue calming audio tailored to your current sleep patterns.</p>
+                            </div>
+                            <div class="flex gap-3">
+                                <button id="viewMoreAudioBtn" class="btn-secondary">
+                                    <i class="fas fa-music mr-2"></i>Explore Tracks
+                                </button>
+                                <button id="startSleepModeBtn" class="btn-primary">
+                                    <i class="fas fa-bed mr-2"></i>Start Sleep Mode
+                                </button>
+                            </div>
+                        </div>
+                        <div id="sleepAudioCard" class="sleep-audio-card hidden">
+                            <div class="flex gap-4">
+                                <img id="audioThumbnail" src="" alt="Audio thumbnail" class="audio-thumb">
+                                <div class="flex-1">
+                                    <h5 id="audioTitle" class="text-xl font-semibold text-gray-900"></h5>
+                                    <p id="audioDescription" class="text-sm text-gray-600 mb-2"></p>
+                                    <div class="flex items-center gap-3 text-xs text-gray-500">
+                                        <span id="audioDuration" class="font-semibold"></span>
+                                        <span id="audioTags" class="flex gap-2"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="audioTrackGallery" class="audio-gallery hidden"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="logSleep" class="section hidden">
+            <div class="bg-white rounded-lg shadow-md p-8 max-w-3xl mx-auto">
+                <h2 class="text-2xl font-bold mb-6 text-gray-900">Log Your Sleep</h2>
+                <form id="sleepLogForm" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Date</label>
+                            <input type="date" id="sleepDate" required class="input-field">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Sleep Quality (1-10)</label>
+                            <input type="number" id="quality" min="1" max="10" required class="input-field">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Sleep Time</label>
+                            <input type="time" id="sleepTime" required class="input-field">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Wake Time</label>
+                            <input type="time" id="wakeTime" required class="input-field">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Number of Wake-ups</label>
+                            <input type="number" id="wakeups" min="0" value="0" class="input-field">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Caffeine Intake (mg)</label>
+                            <input type="number" id="caffeine" min="0" value="0" class="input-field">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Exercise Duration (min)</label>
+                            <input type="number" id="exercise" min="0" value="0" class="input-field">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Had Dreams?</label>
+                            <select id="hadDreams" class="input-field">
+                                <option value="false">No</option>
+                                <option value="true">Yes</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Mood</label>
+                            <select id="mood" class="input-field">
+                                <option>Very Bad</option>
+                                <option>Bad</option>
+                                <option selected>Neutral</option>
+                                <option>Good</option>
+                                <option>Very Good</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Perceived Stress</label>
+                            <select id="perceivedStress" class="input-field">
+                                <option>None</option>
+                                <option selected>Low</option>
+                                <option>Moderate</option>
+                                <option>High</option>
+                                <option>Extreme</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary w-full">
+                        <i class="fas fa-save mr-2"></i>Log Sleep Data
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div id="profile" class="section hidden">
+            <div class="bg-white rounded-lg shadow-md p-8 max-w-2xl mx-auto">
+                <h2 class="text-2xl font-bold mb-6 text-gray-900">User Profile</h2>
+                <form id="profileForm" class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Name</label>
+                        <input type="text" id="userName" required class="input-field">
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Age</label>
+                            <input type="number" id="userAge" min="18" max="100" required class="input-field">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Gender</label>
+                            <select id="userGender" class="input-field">
+                                <option>Male</option>
+                                <option>Female</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Occupation</label>
+                        <input type="text" id="userOccupation" required class="input-field">
+                    </div>
+                    <button type="submit" class="btn-primary w-full">
+                        <i class="fas fa-save mr-2"></i>Save Profile
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display: none;" onchange="handleFileUpload(event)">
+
+    <div id="notification" class="fixed top-4 right-4 hidden"></div>
+
+    <div id="sleepModeOverlay" class="sleep-mode hidden">
+        <div class="sleep-mode-content">
+            <div class="sleep-mode-header">
+                <h3 class="text-2xl font-bold text-white flex items-center gap-3">
+                    <i class="fas fa-bed"></i>
+                    ZenSleep Mode
+                </h3>
+                <button id="exitSleepModeBtn" class="sleep-mode-exit">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="sleep-mode-body">
+                <iframe id="sleepModePlayer" title="Sleep audio" allow="autoplay" frameborder="0" allowfullscreen></iframe>
+                <div class="sleep-mode-tips" id="sleepModeTips"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
